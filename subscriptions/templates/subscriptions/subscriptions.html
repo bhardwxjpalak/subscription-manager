@@ -1,0 +1,152 @@
+{% extends 'subscriptions/base.html' %}
+{% block title %}Subscriptions | Subscription Intelligence{% endblock %}
+{% block content %}
+<section class="content-band">
+  <div class="container">
+    <div class="row gy-3 align-items-end">
+      <div class="col-lg-8">
+        <p class="eyebrow">Subscription ledger</p>
+        <h1 class="fw-bold">Add, search, update, and remove every recurring charge.</h1>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#subscriptionModal">Add subscription</button>
+      </div>
+    </div>
+
+    <div class="toolbar mt-4">
+      <input id="searchBox" class="form-control" placeholder="Search Netflix, Spotify, hosting...">
+      <select id="statusFilter" class="form-select">
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+        <option value="all">All</option>
+      </select>
+      <select id="categoryFilter" class="form-select">
+        <option value="">All categories</option>
+        {% for value, label in form.fields.category.choices %}
+          <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="simulator-panel mt-3">
+      <div>
+        <strong>What-If Savings Simulator</strong>
+        <p class="mb-0 muted-copy">Select subscriptions below to calculate possible savings.</p>
+      </div>
+      <div class="simulator-result" id="simulatorResult">Select rows to simulate cancellation.</div>
+    </div>
+
+    <div class="table-shell mt-3">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Sim</th>
+            <th>Service</th>
+            <th>Category</th>
+            <th>Monthly Cost</th>
+            <th>Score</th>
+            <th>Renewal</th>
+            <th>Price Change</th>
+            <th>Usage</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="subscriptionRows"></tbody>
+      </table>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-3">
+      <span id="resultCount" class="muted-copy"></span>
+      <div class="btn-group">
+        <button id="prevPage" class="btn btn-outline-dark btn-sm">Previous</button>
+        <button id="nextPage" class="btn btn-outline-dark btn-sm">Next</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal fade" id="subscriptionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <form id="subscriptionForm">
+        {% csrf_token %}
+        <input type="hidden" id="subscriptionId">
+        <div class="modal-header">
+          <h2 class="modal-title h5">Subscription details</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="formErrors" class="alert alert-danger d-none"></div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Service name</label>
+              {{ form.service_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Category</label>
+              {{ form.category }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Plan name</label>
+              {{ form.plan_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Monthly cost</label>
+              {{ form.monthly_cost }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Previous monthly cost</label>
+              {{ form.previous_monthly_cost }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Price changed on</label>
+              {{ form.price_changed_on }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Billing cycle</label>
+              {{ form.billing_cycle }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Renewal date</label>
+              {{ form.renewal_date }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Payment method</label>
+              {{ form.payment_method }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last used at</label>
+              {{ form.last_used_at }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Usage count</label>
+              {{ form.usage_count }}
+            </div>
+            <div class="col-md-3 form-check-row">
+              {{ form.auto_renew }}
+              <label class="form-check-label">Auto renew</label>
+            </div>
+            <div class="col-md-3 form-check-row">
+              {{ form.is_active }}
+              <label class="form-check-label">Active</label>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Notes</label>
+              {{ form.notes }}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-success">Save subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  initSubscriptionPage();
+</script>
+{% endblock %}

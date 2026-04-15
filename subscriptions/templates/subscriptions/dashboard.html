@@ -1,0 +1,189 @@
+{% extends 'subscriptions/base.html' %}
+{% block title %}Dashboard | Subscription Intelligence{% endblock %}
+{% block content %}
+<section class="dashboard-band">
+  <div class="container">
+    <div class="row align-items-end gy-3">
+      <div class="col-lg-8">
+        <p class="eyebrow">Live cost intelligence</p>
+        <h1 class="display-6 fw-bold">Your subscription spending, renewal risk, and savings signals.</h1>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <a class="btn btn-success" href="{% url 'subscriptions' %}">Manage subscriptions</a>
+      </div>
+    </div>
+
+    <div class="metric-grid mt-4">
+      <div class="metric-card">
+        <span>Monthly cost</span>
+        <strong>Rs. {{ analysis.total_monthly|floatformat:2 }}</strong>
+      </div>
+      <div class="metric-card">
+        <span>Annual projection</span>
+        <strong>Rs. {{ analysis.annual_projection|floatformat:2 }}</strong>
+      </div>
+      <div class="metric-card alert-metric">
+        <span>Renewals in 7 days</span>
+        <strong>{{ analysis.due_soon_count }}</strong>
+      </div>
+      <div class="metric-card savings-metric">
+        <span>Potential monthly savings</span>
+        <strong>Rs. {{ analysis.potential_savings|floatformat:2 }}</strong>
+      </div>
+      <div class="metric-card">
+        <span>Budget status</span>
+        <strong>{{ budget_status.status }}</strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="content-band">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Monthly Cost Breakdown</h2>
+            <span>By category</span>
+          </div>
+          <canvas id="categoryChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Budget Guardrail</h2>
+            <span>{{ budget_status.percentage_used|floatformat:1 }}% used</span>
+          </div>
+          <form id="budgetForm" class="budget-form mb-3">
+            {% csrf_token %}
+            <label class="form-label">Monthly budget</label>
+            <div class="input-group">
+              {{ budget_form.monthly_budget }}
+              <button class="btn btn-success">Save</button>
+            </div>
+          </form>
+          <div class="progress mb-3" role="progressbar">
+            <div class="progress-bar bg-success" style="width: {{ budget_status.progress_percent|floatformat:0 }}%"></div>
+          </div>
+          <p class="mb-0">
+            Current monthly spend is Rs. {{ analysis.total_monthly|floatformat:2 }}.
+            Remaining budget is Rs. {{ budget_status.remaining|floatformat:2 }}.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-5">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Optimization Insights</h2>
+            <span>Risk score {{ analysis.risk_score }}/100</span>
+          </div>
+          <ul class="insight-list">
+            {% for insight in analysis.insights %}
+              <li>{{ insight }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Smart Cancellation Score</h2>
+            <span>Rule-based ranking</span>
+          </div>
+          {% for item in analysis.cancellation_scores %}
+            <div class="score-row">
+              <div>
+                <strong>{{ item.subscription.service_name }}</strong>
+                <small>{{ item.label }} | {{ item.reasons|join:', ' }}</small>
+              </div>
+              <span class="score-pill">{{ item.score }}%</span>
+            </div>
+          {% empty %}
+            <p class="muted-copy">Add subscriptions to calculate scores.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-6">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Renewal Alerts</h2>
+            <span>Next 7 days</span>
+          </div>
+          {% for item in analysis.due_soon %}
+            <div class="list-row">
+              <div>
+                <strong>{{ item.service_name }}</strong>
+                <small>{{ item.renewal_date }} | Rs. {{ item.monthly_cost }}</small>
+              </div>
+              <span class="badge text-bg-warning">{{ item.days_until_renewal }} days</span>
+            </div>
+          {% empty %}
+            <p class="muted-copy">No urgent renewals this week.</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Unused Subscriptions</h2>
+            <span>Cancel candidates</span>
+          </div>
+          {% for item in analysis.unused %}
+            <div class="list-row">
+              <div>
+                <strong>{{ item.service_name }}</strong>
+                <small>Last used: {{ item.last_used_at|default:'Never' }} | Usage {{ item.usage_count }}</small>
+              </div>
+              <span class="badge text-bg-success">Rs. {{ item.monthly_cost }}</span>
+            </div>
+          {% empty %}
+            <p class="muted-copy">No unused subscriptions detected.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-12">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Price Increase Tracker</h2>
+            <span>Recorded changes</span>
+          </div>
+          {% for item in analysis.price_increases %}
+            <div class="list-row">
+              <div>
+                <strong>{{ item.service_name }}</strong>
+                <small>Previous Rs. {{ item.previous_monthly_cost }} | Current Rs. {{ item.monthly_cost }} | Changed {{ item.price_changed_on|default:'recently' }}</small>
+              </div>
+              <span class="badge text-bg-danger">+{{ item.price_increase_percent|floatformat:1 }}%</span>
+            </div>
+          {% empty %}
+            <p class="muted-copy">No price increases recorded yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.categoryBreakdown = [
+    {% for category, amount in analysis.category_breakdown.items %}
+      { label: "{{ category|escapejs }}", value: {{ amount|floatformat:2 }} },
+    {% endfor %}
+  ];
+  renderDashboardChart();
+  initBudgetForm();
+</script>
+{% endblock %}
